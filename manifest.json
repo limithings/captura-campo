@@ -1,0 +1,14 @@
+{
+  "name": "Captura de Campo",
+  "short_name": "Captura",
+  "description": "Fotos y audio por equipo para volcar a Obsidian",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1416",
+  "theme_color": "#0b1416",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1416">
+  <title>Captura de Campo</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1>Captura de Campo</h1>
+    <button id="btnBandeja" class="badge-btn" aria-label="Ver bandeja">
+      Bandeja <span id="contadorBandeja" class="badge">0</span>
+    </button>
+  </header>
+
+  <!-- ====================== PANTALLA CAPTURA ====================== -->
+  <main id="pantallaCaptura" class="screen">
+
+    <!-- Nombre del equipo -->
+    <section class="card">
+      <label for="equipo" class="label">Equipo</label>
+      <input id="equipo" type="text" class="input" autocomplete="off"
+             placeholder="Ej: Centrifuga 1 / 52-BB-200" />
+    </section>
+
+    <!-- Fotos -->
+    <section class="card">
+      <div class="card-head">
+        <span class="label">Fotos <span id="contadorFotos" class="muted">(0)</span></span>
+        <button id="btnAbrirCamara" class="btn btn-sec">Abrir camara</button>
+      </div>
+
+      <div id="camaraWrap" class="camara-wrap oculto">
+        <video id="video" playsinline muted></video>
+        <button id="btnDisparar" class="shutter" aria-label="Hacer foto"></button>
+        <button id="btnCerrarCamara" class="btn btn-ghost btn-cerrar-cam">Cerrar</button>
+      </div>
+
+      <div id="galeria" class="galeria"></div>
+    </section>
+
+    <!-- Audio -->
+    <section class="card">
+      <span class="label">Nota de voz</span>
+
+      <div class="audio-box">
+        <div class="audio-info">
+          <span id="audioEstado" class="audio-estado">Sin grabar</span>
+          <span id="audioMetrica" class="muted">00:00 · 0 KB</span>
+        </div>
+
+        <div class="audio-controles">
+          <button id="btnGrabar" class="btn btn-rec">Grabar</button>
+          <button id="btnPausa" class="btn btn-sec oculto">Pausa</button>
+          <button id="btnParar" class="btn btn-sec oculto">Parar</button>
+          <button id="btnBorrarAudio" class="btn btn-ghost oculto">Borrar</button>
+        </div>
+
+        <audio id="reproductor" class="oculto" controls></audio>
+      </div>
+    </section>
+
+    <!-- Guardar -->
+    <div class="acciones-pie">
+      <button id="btnGuardarCaptura" class="btn btn-pri btn-grande">Guardar captura</button>
+    </div>
+  </main>
+
+  <!-- ====================== PANTALLA BANDEJA ====================== -->
+  <section id="pantallaBandeja" class="screen oculto">
+    <div class="bandeja-head">
+      <button id="btnVolver" class="btn btn-ghost">‹ Volver</button>
+      <h2>Bandeja de capturas</h2>
+    </div>
+
+    <div id="listaBandeja" class="lista-bandeja"></div>
+
+    <div id="bandejaVacia" class="vacio oculto">
+      <p>No hay capturas pendientes.</p>
+    </div>
+
+    <div class="acciones-pie acciones-pie-bandeja">
+      <button id="btnExportar" class="btn btn-pri btn-grande">Exportar bloque (.zip)</button>
+      <button id="btnVaciar" class="btn btn-ghost">Vaciar bandeja</button>
+    </div>
+  </section>
+
+  <!-- Toast -->
+  <div id="toast" class="toast oculto"></div>
+
+  <!-- Modal confirmacion -->
+  <div id="modalFondo" class="modal-fondo oculto">
+    <div class="modal">
+      <p id="modalTexto"></p>
+      <div class="modal-botones">
+        <button id="modalCancelar" class="btn btn-ghost">Cancelar</button>
+        <button id="modalAceptar" class="btn btn-pri">Aceptar</button>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="lienzo" class="oculto"></canvas>
+
+  <script src="zip.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
