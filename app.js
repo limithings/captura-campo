@@ -391,15 +391,31 @@
   }
   function finalizar(zip, raiz) {
     var blob = zip.generate();
+    var nombre = raiz + ".zip";
+    var file = new File([blob], nombre, { type: "application/zip" });
+    // En movil (Android Chrome) abre el menu nativo: Gmail, WhatsApp, Drive...
+    // En PC descarga el archivo directamente.
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({
+        files: [file],
+        title: "Captura de Campo",
+        text: "Bloque de capturas: " + nombre
+      }).then(function () {
+        toast("Bloque enviado (" + fmtTam(blob.size) + ")", "ok");
+      }).catch(function (err) {
+        if (err.name !== "AbortError") { descargar(blob, nombre); }
+      });
+    } else {
+      descargar(blob, nombre);
+    }
+  }
+  function descargar(blob, nombre) {
     var url = URL.createObjectURL(blob);
     var a = document.createElement("a");
-    a.href = url;
-    a.download = raiz + ".zip";
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+    a.href = url; a.download = nombre;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
     setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-    toast("Bloque exportado (" + fmtTam(blob.size) + ")", "ok");
+    toast("Bloque descargado (" + fmtTam(blob.size) + ")", "ok");
   }
   function textoLeeme(n, stamp) {
     return [
