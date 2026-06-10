@@ -392,19 +392,13 @@
   function finalizar(zip, raiz) {
     var blob = zip.generate();
     var nombre = raiz + ".zip";
-    var file = new File([blob], nombre, { type: "application/zip" });
-    // En movil (Android Chrome) abre el menu nativo: Gmail, WhatsApp, Drive...
-    // En PC descarga el archivo directamente.
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      navigator.share({
-        files: [file],
-        title: "Captura de Campo",
-        text: "Bloque de capturas: " + nombre
-      }).then(function () {
-        toast("Bloque enviado (" + fmtTam(blob.size) + ")", "ok");
-      }).catch(function (err) {
-        if (err.name !== "AbortError") { descargar(blob, nombre); }
-      });
+    // octet-stream: abre el menu nativo de Android (Gmail, WhatsApp, Drive...)
+    // canShare es demasiado restrictivo con ZIP y cae al descargador de Chrome
+    if (navigator.share) {
+      var file = new File([blob], nombre, { type: "application/octet-stream" });
+      navigator.share({ files: [file], title: "Captura de Campo", text: nombre })
+        .then(function () { toast("Bloque enviado (" + fmtTam(blob.size) + ")", "ok"); })
+        .catch(function (err) { if (err.name !== "AbortError") { descargar(blob, nombre); } });
     } else {
       descargar(blob, nombre);
     }
