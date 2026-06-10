@@ -392,24 +392,22 @@
   function finalizar(zip, raiz) {
     var blob = zip.generate();
     var nombre = raiz + ".zip";
-    // octet-stream: abre el menu nativo de Android (Gmail, WhatsApp, Drive...)
-    // canShare es demasiado restrictivo con ZIP y cae al descargador de Chrome
-    if (navigator.share) {
-      var file = new File([blob], nombre, { type: "application/octet-stream" });
-      navigator.share({ files: [file], title: "Captura de Campo", text: nombre })
-        .then(function () { toast("Bloque enviado (" + fmtTam(blob.size) + ")", "ok"); })
-        .catch(function (err) { if (err.name !== "AbortError") { descargar(blob, nombre); } });
-    } else {
-      descargar(blob, nombre);
-    }
+    descargar(blob, nombre);
   }
   function descargar(blob, nombre) {
     var url = URL.createObjectURL(blob);
     var a = document.createElement("a");
     a.href = url; a.download = nombre;
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
-    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-    toast("Bloque descargado (" + fmtTam(blob.size) + ")", "ok");
+    setTimeout(function () { URL.revokeObjectURL(url); }, 6000);
+    // En movil: Chrome muestra la notificacion de descarga abajo con un boton Compartir
+    // Ese boton abre el menu completo de Android (Gmail, Drive, WhatsApp...)
+    var esMobil = /Android|iPhone|iPad/i.test(navigator.userAgent);
+    if (esMobil) {
+      toast("ZIP guardado — pulsa Compartir en la notif. de descarga para enviarlo", "ok");
+    } else {
+      toast("Bloque descargado: " + nombre, "ok");
+    }
   }
   function textoLeeme(n, stamp) {
     return [
