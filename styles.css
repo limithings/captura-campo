@@ -74,6 +74,11 @@ html, body {
   padding: 16px; font-size: 19px; font-weight: 600;
 }
 .input:focus { outline: none; border-color: var(--teal); }
+.mt8 { margin-top: 8px; }
+.select { appearance: none; -webkit-appearance: none;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238aa6a3' stroke-width='3'><path d='M6 9l6 6 6-6'/></svg>");
+  background-repeat: no-repeat; background-position: right 16px center; padding-right: 44px; }
+.textarea { font-size: 17px; font-weight: 500; line-height: 1.4; resize: vertical; min-height: 64px; font-family: inherit; }
 
 /* ===== Botones ===== */
 .btn {
@@ -159,6 +164,23 @@ html, body {
   border-radius: 10px; padding: 10px 12px; font-weight: 700;
 }
 .vacio { text-align: center; color: var(--muted); padding: 60px 20px; }
+.bandeja-ayuda { color: var(--muted); font-size: 14px; margin: 0 0 14px; line-height: 1.4; }
+
+/* ===== Grupos por experto ===== */
+.grupo { margin-bottom: 18px; }
+.grupo-head {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; margin-bottom: 8px;
+  background: var(--bg-2); border: 1px solid var(--borde); border-radius: 12px;
+}
+.grupo-info { flex: 1; min-width: 0; }
+.grupo-titulo { font-weight: 800; font-size: 16px; color: var(--teal); }
+.grupo-desc { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.grupo-export { background: var(--teal); color: #06201d; border: none; border-radius: 10px; padding: 10px 14px; font-weight: 700; font-size: 14px; flex-shrink: 0; }
+.grupo-items { display: flex; flex-direction: column; gap: 10px; }
+.item-nota { color: var(--muted); font-size: 13px; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-style: italic; }
+.item-acciones { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+.item-editar { background: transparent; border: 1px solid var(--borde); color: var(--teal); border-radius: 10px; padding: 9px 12px; font-weight: 700; }
 
 /* ===== Toast ===== */
 .toast {

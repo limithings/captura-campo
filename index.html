@@ -21,11 +21,26 @@
   <!-- ====================== PANTALLA CAPTURA ====================== -->
   <main id="pantallaCaptura" class="screen">
 
-    <!-- Nombre del equipo -->
+    <!-- Experto / contexto -->
     <section class="card">
-      <label for="equipo" class="label">Equipo</label>
-      <input id="equipo" type="text" class="input" autocomplete="off"
-             placeholder="Ej: Centrifuga 1 / 52-BB-200" />
+      <label for="experto" class="label">Experto / contexto</label>
+      <select id="experto" class="input select"></select>
+      <input id="expertoOtro" type="text" class="input mt8 oculto" autocomplete="off"
+             placeholder="Escribe el contexto" />
+    </section>
+
+    <!-- Asunto (etiqueta adaptativa segun experto) -->
+    <section class="card">
+      <label for="asunto" id="asuntoLabel" class="label">Asunto</label>
+      <input id="asunto" type="text" class="input" autocomplete="off"
+             placeholder="Ej: Nectarino / 52-BB-200 / Gazpacho" />
+    </section>
+
+    <!-- Nota de texto -->
+    <section class="card">
+      <label for="nota" class="label">Nota <span class="muted">(opcional)</span></label>
+      <textarea id="nota" class="input textarea" rows="3"
+                placeholder="Apuntes rapidos: medidas, sintomas, lo que sea"></textarea>
     </section>
 
     <!-- Fotos -->
@@ -69,8 +84,21 @@
       </div>
     </section>
 
+    <!-- Ubicacion GPS (opcional) -->
+    <section class="card">
+      <div class="card-head">
+        <span class="label">Ubicacion <span class="muted">(opcional)</span></span>
+        <div class="btn-group">
+          <button id="btnGps" class="btn btn-sec">Anadir GPS</button>
+          <button id="btnGpsBorrar" class="btn btn-ghost oculto">Quitar</button>
+        </div>
+      </div>
+      <span id="gpsInfo" class="muted">Sin ubicacion</span>
+    </section>
+
     <!-- Guardar -->
     <div class="acciones-pie">
+      <button id="btnCancelarEdicion" class="btn btn-ghost oculto">Cancelar</button>
       <button id="btnGuardarCaptura" class="btn btn-pri btn-grande">Guardar captura</button>
     </div>
   </main>
@@ -82,6 +110,10 @@
       <h2>Bandeja de capturas</h2>
     </div>
 
+    <p id="bandejaAyuda" class="bandeja-ayuda oculto">
+      Cada experto se exporta por separado: un ZIP por contexto, listo para su boveda.
+    </p>
+
     <div id="listaBandeja" class="lista-bandeja"></div>
 
     <div id="bandejaVacia" class="vacio oculto">
@@ -89,7 +121,6 @@
     </div>
 
     <div class="acciones-pie acciones-pie-bandeja">
-      <button id="btnExportar" class="btn btn-pri btn-grande">Exportar bloque (.zip)</button>
       <button id="btnVaciar" class="btn btn-ghost">Vaciar bandeja</button>
     </div>
   </section>

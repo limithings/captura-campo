@@ -1,0 +1,23 @@
+{
+  "_nota": "Catalogo de expertos/contextos. Para anadir uno nuevo: anade un objeto aqui y sube CACHE en sw.js. 'campo' (opcional) renombra el campo Asunto en la app.",
+  "expertos": [
+    { "code": "NEXO",     "desc": "Ingenieria Industrial",        "campo": "Equipo" },
+    { "code": "LOGOS",    "desc": "Psicologia Clinica" },
+    { "code": "GALENO",   "desc": "Medicina" },
+    { "code": "EULER",    "desc": "Matematicas" },
+    { "code": "NOVA",     "desc": "Ingles" },
+    { "code": "ATLAS",    "desc": "Analista Financiero" },
+    { "code": "SYNAPSIS", "desc": "Aprendizaje" },
+    { "code": "CENTINELA","desc": "Supervivencia" },
+    { "code": "RENDER",   "desc": "Blender",                       "campo": "Proyecto" },
+    { "code": "AXION",    "desc": "Informatica" },
+    { "code": "FORUM",    "desc": "Patentes y Emprendimiento",     "campo": "Idea" },
+    { "code": "MYELIN",   "desc": "Neurociencia Aplicada" },
+    { "code": "SILVANUS", "desc": "Jardineria",                    "campo": "Planta" },
+    { "code": "ERGON",    "desc": "Nutricion y Longevidad" },
+    { "code": "JANUS",    "desc": "Prospectiva y Patentes",        "campo": "Idea" },
+    { "code": "ABACO",    "desc": "Ahorro y Optimizacion de Recursos" },
+    { "code": "GIBBS",    "desc": "Fisica y Quimica" },
+    { "code": "APICIO",   "desc": "Cocina Minimalista Michelin",   "campo": "Plato" }
+  ]
+}

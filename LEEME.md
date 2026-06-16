@@ -1,33 +1,43 @@
 # Captura de Campo (PWA)
 
-App personal para planta: por cada equipo haces fotos + una nota de voz, se acumulan en una
-bandeja, y al final exportas todo en un bloque `.zip`. Ese `.zip` se lo pasas luego a Vega o a
-Claude para transcribir y volcar a Obsidian. La app NO hace esa parte: termina en el `.zip`.
+App personal universal: por cada cosa (equipo de planta, planta del jardín, plato de cocina,
+o cualquier tema) eliges un **experto/contexto**, le pones nombre, y le añades fotos + nota de
+voz + texto. Se acumulan en una bandeja y exportas **un ZIP por experto**. Ese ZIP se lo pasas
+luego a Vega o a Claude para transcribir y volcar a Obsidian en su bóveda. La app NO hace esa
+parte: termina en el ZIP.
 
 ## Qué hace
 
-- Campo "Equipo": pones el nombre (texto libre, ej. `Centrifuga 1` o `52-BB-200`).
-- Fotos: abres la cámara y disparas las que quieras del mismo equipo (miniaturas, borrables).
-- Nota de voz: grabar / pausa / reanudar / parar. Puede ser larga (graba en Opus, por trozos,
-  no se come la memoria). Muestra duración y tamaño en vivo.
-- "Guardar captura": la mete en la bandeja y limpia para el siguiente equipo.
-- Bandeja: lista de capturas pendientes, borrables una a una.
-- "Exportar bloque (.zip)": genera el `.zip` con una carpeta por equipo.
+- **Experto / contexto**: desplegable (NEXO, SILVANUS, APICIO... + "Otro" libre). Decide a qué
+  bóveda va. El catálogo está en `expertos.json` (para añadir uno: edita el JSON y sube CACHE en
+  `sw.js`).
+- **Asunto**: el nombre de la cosa. La etiqueta se adapta (Planta / Plato / Equipo / Proyecto...).
+- **Nota de texto**: apuntes rápidos escritos (opcional) → `nota.txt`.
+- **Fotos**: cámara o galería del móvil (varias del mismo asunto, miniaturas borrables).
+- **Nota de voz**: grabar / pausa / reanudar / parar. Puede ser larga (Opus por trozos, no se
+  come la memoria). Muestra duración y tamaño en vivo.
+- **GPS** (opcional): adjunta la ubicación a la captura.
+- **Guardar captura**: la mete en la bandeja. Se pueden **editar** después.
+- **Bandeja**: agrupa las capturas por experto. Cada grupo tiene su botón **Exportar** → un ZIP
+  por contexto, así no exportas todo de golpe y cada ZIP ya va a su bóveda.
 
-## Estructura del .zip
+## Estructura del ZIP (uno por experto)
 
 ```
-captura_2026-06-09_1430/
-  LEEME.txt
-  Centrifuga_1_001/
-    meta.json            (equipo, fecha, nº fotos, formato y duración del audio)
+SILVANUS_2026-06-16_1850/
+  INDICE.md              (resumen de TODO el bloque: tabla de capturas — leer esto primero)
+  Nectarino_001/
+    meta.json            (experto, asunto, fecha, nota, fotos, audio, gps)
+    nota.txt             (texto escrito, si lo hay)
     fotos/
       foto_01.jpg
-      foto_02.jpg
-    voz.webm
-  Bomba_lodos_002/
+    voz.webm             (nota de voz, si la hay)
+  Buganvilla_002/
     ...
 ```
+
+El `INDICE.md` es la clave: Vega o Claude leen ese único archivo y saben repartir todo el bloque
+a la bóveda del experto sin abrir nada más.
 
 ## Cómo usarla en el móvil
 
@@ -47,6 +57,7 @@ La cámara y el micro del navegador necesitan "contexto seguro" (HTTPS o localho
 ## Archivos
 
 - `index.html` / `styles.css` / `app.js` — la app.
+- `expertos.json` — catálogo de expertos/contextos del desplegable (editable).
 - `zip.js` — generador de .zip propio (sin dependencias, offline).
 - `manifest.json` / `sw.js` / `icon.svg` — para instalarla y que funcione sin internet.
 

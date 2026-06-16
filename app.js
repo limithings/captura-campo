@@ -16,12 +16,20 @@
   var recSegundos = 0;
   var recTimer = null;
   var recEstado = "idle";            // idle | grabando | pausado | listo
+  var editandoId = null;             // id de la captura que se edita (o null = nueva)
+  var gps = null;                    // {lat, lon, acc} o null
+  var expertos = [];                 // catalogo cargado de expertos.json
 
   function nuevaCaptura() { return { fotos: [], audio: null }; }
 
   // ------------------------------------------------------------------ DOM
   var $ = function (id) { return document.getElementById(id); };
-  var equipoEl = $("equipo");
+  var asuntoEl = $("asunto");
+  var asuntoLabel = $("asuntoLabel");
+  var expertoEl = $("experto");
+  var expertoOtroEl = $("expertoOtro");
+  var notaEl = $("nota");
+  var gpsInfoEl = $("gpsInfo");
   var galeriaEl = $("galeria");
   var contadorFotos = $("contadorFotos");
   var camaraWrap = $("camaraWrap");
@@ -58,6 +66,16 @@
   function dbAll() {
     return new Promise(function (res, rej) {
       var r = tx("readonly").getAll(); r.onsuccess = function () { res(r.result || []); }; r.onerror = function () { rej(r.error); };
+    });
+  }
+  function dbGet(id) {
+    return new Promise(function (res, rej) {
+      var r = tx("readonly").get(id); r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); };
+    });
+  }
+  function dbPut(reg) {
+    return new Promise(function (res, rej) {
+      var r = tx("readwrite").put(reg); r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); };
     });
   }
   function dbDel(id) {
@@ -111,7 +129,65 @@
     return (bytes / 1024 / 1024).toFixed(1) + " MB";
   }
   function sanitizar(nombre) {
-    return (nombre || "equipo").trim().replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, "_").slice(0, 60) || "equipo";
+    return (nombre || "general").trim().replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, "_").slice(0, 60) || "general";
+  }
+
+  // ------------------------------------------------------------------ Experto / contexto
+  function cargarExpertos() {
+    return fetch("expertos.json").then(function (r) { return r.json(); }).then(function (j) {
+      expertos = (j && j.expertos) || [];
+    }).catch(function () { expertos = []; }).then(function () {
+      pintarSelectExpertos();
+    });
+  }
+  function pintarSelectExpertos() {
+    var html = '<option value="General">General</option>';
+    expertos.forEach(function (e) {
+      html += '<option value="' + e.code + '">' + e.code + " — " + e.desc + '</option>';
+    });
+    html += '<option value="__otro__">Otro (escribir)</option>';
+    expertoEl.innerHTML = html;
+    aplicarExperto();
+  }
+  function expertoActual() {
+    // Devuelve {code, desc, campo} del seleccionado (o texto libre)
+    var val = expertoEl.value;
+    if (val === "__otro__") return { code: (expertoOtroEl.value.trim() || "General"), desc: "", campo: "Asunto" };
+    if (val === "General") return { code: "General", desc: "", campo: "Asunto" };
+    for (var i = 0; i < expertos.length; i++) {
+      if (expertos[i].code === val) return { code: expertos[i].code, desc: expertos[i].desc, campo: expertos[i].campo || "Asunto" };
+    }
+    return { code: val, desc: "", campo: "Asunto" };
+  }
+  function aplicarExperto() {
+    var esOtro = expertoEl.value === "__otro__";
+    expertoOtroEl.classList.toggle("oculto", !esOtro);
+    var e = expertoActual();
+    asuntoLabel.textContent = e.campo || "Asunto";
+  }
+  expertoEl.onchange = aplicarExperto;
+  expertoOtroEl.oninput = function () {};
+
+  // ------------------------------------------------------------------ GPS
+  $("btnGps").onclick = function () {
+    if (!navigator.geolocation) return toast("Este movil no da ubicacion", "error");
+    gpsInfoEl.textContent = "Obteniendo ubicacion...";
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      gps = { lat: +pos.coords.latitude.toFixed(6), lon: +pos.coords.longitude.toFixed(6), acc: Math.round(pos.coords.accuracy) };
+      pintarGps();
+    }, function () {
+      gps = null; pintarGps(); toast("No se pudo obtener la ubicacion", "error");
+    }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
+  };
+  $("btnGpsBorrar").onclick = function () { gps = null; pintarGps(); };
+  function pintarGps() {
+    if (gps) {
+      gpsInfoEl.textContent = gps.lat + ", " + gps.lon + " (±" + gps.acc + " m)";
+      $("btnGpsBorrar").classList.remove("oculto");
+    } else {
+      gpsInfoEl.textContent = "Sin ubicacion";
+      $("btnGpsBorrar").classList.add("oculto");
+    }
   }
 
   // ------------------------------------------------------------------ Camara
@@ -265,44 +341,94 @@
     if (estado === "idle") audioMetricaEl.textContent = "00:00 · 0 KB";
   }
 
-  // ------------------------------------------------------------------ Guardar captura
+  // ------------------------------------------------------------------ Guardar / actualizar captura
   $("btnGuardarCaptura").onclick = guardarCaptura;
+  $("btnCancelarEdicion").onclick = function () { resetCaptura(); toast("Edicion cancelada"); };
 
   function guardarCaptura() {
-    var equipo = equipoEl.value.trim();
-    if (!equipo) { equipoEl.focus(); return toast("Pon el nombre del equipo", "error"); }
-    if (!captura.fotos.length && !captura.audio) { return toast("Anade al menos una foto o un audio", "error"); }
+    var asunto = asuntoEl.value.trim();
+    var e = expertoActual();
+    if (!asunto) { asuntoEl.focus(); return toast("Pon el nombre (" + (e.campo || "Asunto").toLowerCase() + ")", "error"); }
+    if (!captura.fotos.length && !captura.audio && !notaEl.value.trim()) {
+      return toast("Anade una foto, un audio o una nota", "error");
+    }
     if (rec && rec.state !== "inactive") { return toast("Para la grabacion antes de guardar", "error"); }
 
-    var ahora = new Date();
     var reg = {
-      equipo: equipo,
-      fecha: ahora.toISOString(),
+      experto: e.code,
+      expertoDesc: e.desc || "",
+      asunto: asunto,
+      nota: notaEl.value.trim(),
+      gps: gps,
+      fecha: editandoId ? captura.fecha : new Date().toISOString(),
       fotos: captura.fotos.map(function (f) { return f.blob; }),
       audio: captura.audio ? captura.audio.blob : null,
       audioMime: captura.audio ? captura.audio.mime : null,
       audioDuracion: captura.audio ? captura.audio.duracion : 0
     };
-    dbAdd(reg).then(function () {
+
+    var op;
+    if (editandoId) { reg.id = editandoId; op = dbPut(reg); } else { op = dbAdd(reg); }
+    op.then(function () {
+      var editado = !!editandoId;
       resetCaptura();
       refrescarContador();
-      toast("Captura guardada: " + equipo, "ok");
+      toast((editado ? "Captura actualizada: " : "Captura guardada: ") + asunto, "ok");
     }).catch(function () { toast("Error al guardar", "error"); });
   }
   function resetCaptura() {
     captura.fotos.forEach(function (f) { URL.revokeObjectURL(f.url); });
     captura = nuevaCaptura();
-    equipoEl.value = "";
+    asuntoEl.value = "";
+    notaEl.value = "";
+    gps = null; pintarGps();
+    editandoId = null;
+    $("btnGuardarCaptura").textContent = "Guardar captura";
+    $("btnCancelarEdicion").classList.add("oculto");
     pintarGaleria();
     borrarAudio();
     cerrarCamara();
+  }
+
+  // Cargar una captura existente en el formulario para editarla
+  function cargarParaEditar(it) {
+    resetCaptura();
+    editandoId = it.id;
+    captura.fecha = it.fecha;
+    // experto
+    var code = it.experto || "General";
+    var existe = (code === "General") || expertos.some(function (e) { return e.code === code; });
+    if (existe) { expertoEl.value = code; expertoOtroEl.value = ""; }
+    else { expertoEl.value = "__otro__"; expertoOtroEl.value = code; }
+    aplicarExperto();
+    asuntoEl.value = it.asunto || it.equipo || "";
+    notaEl.value = it.nota || "";
+    gps = it.gps || null; pintarGps();
+    // fotos
+    captura.fotos = (it.fotos || []).map(function (b) { return { blob: b, url: URL.createObjectURL(b) }; });
+    pintarGaleria();
+    // audio
+    if (it.audio) {
+      captura.audio = { blob: it.audio, mime: it.audioMime || "audio/webm", duracion: it.audioDuracion || 0 };
+      recSegundos = it.audioDuracion || 0;
+      recBytes = it.audio.size || 0;
+      reproductor.src = URL.createObjectURL(it.audio);
+      reproductor.classList.remove("oculto");
+      setEstadoAudio("listo");
+      actualizarMetrica();
+    }
+    $("btnGuardarCaptura").textContent = "Actualizar captura";
+    $("btnCancelarEdicion").classList.remove("oculto");
+    // ir a la pantalla de captura
+    $("pantallaBandeja").classList.add("oculto");
+    $("pantallaCaptura").classList.remove("oculto");
+    window.scrollTo(0, 0);
   }
 
   // ------------------------------------------------------------------ Bandeja
   $("btnBandeja").onclick = abrirBandeja;
   $("btnVolver").onclick = function () { $("pantallaBandeja").classList.add("oculto"); $("pantallaCaptura").classList.remove("oculto"); };
   $("btnVaciar").onclick = vaciarBandeja;
-  $("btnExportar").onclick = exportar;
 
   function refrescarContador() {
     contarBandeja().then(function (n) { contadorBandeja.textContent = n; });
@@ -312,34 +438,87 @@
     $("pantallaBandeja").classList.remove("oculto");
     pintarBandeja();
   }
+  // helpers de compat (capturas viejas usan "equipo")
+  function asuntoDe(it) { return it.asunto || it.equipo || "sin nombre"; }
+  function expertoDe(it) { return it.experto || "General"; }
+
   function pintarBandeja() {
     dbAll().then(function (items) {
       var lista = $("listaBandeja");
       lista.innerHTML = "";
-      $("bandejaVacia").classList.toggle("oculto", items.length > 0);
+      var vacia = items.length === 0;
+      $("bandejaVacia").classList.toggle("oculto", !vacia);
+      $("bandejaAyuda").classList.toggle("oculto", vacia);
+
+      // Agrupar por experto, conservando orden de aparicion
+      var grupos = {}; var orden = [];
       items.forEach(function (it) {
-        var thumbSrc = (it.fotos && it.fotos.length) ? URL.createObjectURL(it.fotos[0]) : "";
-        var fecha = new Date(it.fecha);
-        var meta = (it.fotos ? it.fotos.length : 0) + " foto(s)" +
-          (it.audio ? " · audio " + fmtDuracion(it.audioDuracion || 0) : " · sin audio");
-        var div = document.createElement("div");
-        div.className = "item";
-        div.innerHTML =
-          (thumbSrc ? '<img class="item-thumb" src="' + thumbSrc + '">' : '<div class="item-thumb"></div>') +
-          '<div class="item-body">' +
-          '<div class="item-equipo"></div>' +
-          '<div class="item-meta">' + fecha.toLocaleString() + ' — ' + meta + '</div>' +
+        var k = expertoDe(it);
+        if (!grupos[k]) { grupos[k] = []; orden.push(k); }
+        grupos[k].push(it);
+      });
+
+      orden.forEach(function (code) {
+        var grupoItems = grupos[code];
+        var desc = descExperto(code, grupoItems[0]);
+        var cont = document.createElement("div");
+        cont.className = "grupo";
+        var head = document.createElement("div");
+        head.className = "grupo-head";
+        head.innerHTML =
+          '<div class="grupo-info">' +
+          '<div class="grupo-titulo"></div>' +
+          (desc ? '<div class="grupo-desc"></div>' : '') +
           '</div>' +
-          '<button class="item-del">Borrar</button>';
-        div.querySelector(".item-equipo").textContent = it.equipo;
-        div.querySelector(".item-del").onclick = function () {
-          confirmar('Borrar la captura "' + it.equipo + '"?').then(function (ok) {
-            if (ok) dbDel(it.id).then(function () { pintarBandeja(); refrescarContador(); });
-          });
-        };
-        lista.appendChild(div);
+          '<button class="grupo-export">Exportar (' + grupoItems.length + ')</button>';
+        head.querySelector(".grupo-titulo").textContent = code;
+        if (desc) head.querySelector(".grupo-desc").textContent = desc;
+        head.querySelector(".grupo-export").onclick = function () { exportarExperto(code, grupoItems); };
+        cont.appendChild(head);
+
+        var cajas = document.createElement("div");
+        cajas.className = "grupo-items";
+        grupoItems.forEach(function (it) { cajas.appendChild(itemBandeja(it)); });
+        cont.appendChild(cajas);
+        lista.appendChild(cont);
       });
     });
+  }
+  function descExperto(code, ejemplo) {
+    if (ejemplo && ejemplo.expertoDesc) return ejemplo.expertoDesc;
+    for (var i = 0; i < expertos.length; i++) { if (expertos[i].code === code) return expertos[i].desc; }
+    return "";
+  }
+  function itemBandeja(it) {
+    var thumbSrc = (it.fotos && it.fotos.length) ? URL.createObjectURL(it.fotos[0]) : "";
+    var fecha = new Date(it.fecha);
+    var meta = (it.fotos ? it.fotos.length : 0) + " foto(s)" +
+      (it.audio ? " · audio " + fmtDuracion(it.audioDuracion || 0) : " · sin audio") +
+      (it.gps ? " · GPS" : "");
+    var div = document.createElement("div");
+    div.className = "item";
+    div.innerHTML =
+      (thumbSrc ? '<img class="item-thumb" src="' + thumbSrc + '">' : '<div class="item-thumb"></div>') +
+      '<div class="item-body">' +
+      '<div class="item-equipo"></div>' +
+      (it.nota ? '<div class="item-nota"></div>' : '') +
+      '<div class="item-meta">' + fecha.toLocaleString() + ' — ' + meta + '</div>' +
+      '</div>' +
+      '<div class="item-acciones">' +
+      '<button class="item-editar">Editar</button>' +
+      '<button class="item-del">Borrar</button>' +
+      '</div>';
+    div.querySelector(".item-equipo").textContent = asuntoDe(it);
+    if (it.nota) div.querySelector(".item-nota").textContent = it.nota;
+    div.querySelector(".item-editar").onclick = function () {
+      dbGet(it.id).then(function (full) { if (full) cargarParaEditar(full); });
+    };
+    div.querySelector(".item-del").onclick = function () {
+      confirmar('Borrar la captura "' + asuntoDe(it) + '"?').then(function (ok) {
+        if (ok) dbDel(it.id).then(function () { pintarBandeja(); refrescarContador(); });
+      });
+    };
+    return div;
   }
   function vaciarBandeja() {
     contarBandeja().then(function (n) {
@@ -357,60 +536,63 @@
     if (mime.indexOf("mp4") >= 0) return "m4a";
     return "webm";
   }
-  function exportar() {
-    dbAll().then(function (items) {
-      if (!items.length) return toast("No hay capturas que exportar", "error");
-      toast("Generando bloque...");
+  // Exporta UN experto en su propio ZIP (un ZIP = un contexto = una boveda destino)
+  function exportarExperto(code, items) {
+    if (!items.length) return;
+    toast("Generando ZIP de " + code + "...");
 
-      var ahora = new Date();
-      var stamp = ahora.getFullYear() + "-" + dosCifras(ahora.getMonth() + 1) + "-" + dosCifras(ahora.getDate()) +
-        "_" + dosCifras(ahora.getHours()) + dosCifras(ahora.getMinutes());
-      var raiz = "captura_" + stamp;
+    var ahora = new Date();
+    var stamp = ahora.getFullYear() + "-" + dosCifras(ahora.getMonth() + 1) + "-" + dosCifras(ahora.getDate()) +
+      "_" + dosCifras(ahora.getHours()) + dosCifras(ahora.getMinutes());
+    var raiz = sanitizar(code) + "_" + stamp;
+    var desc = descExperto(code, items[0]);
 
-      var zip = new ZipWriter();
-      zip.add(raiz + "/LEEME.txt", textoLeeme(items.length, stamp), ahora);
+    var zip = new ZipWriter();
+    zip.add(raiz + "/INDICE.md", textoIndice(code, desc, items, stamp), ahora);
 
-      // Procesa cada captura en cadena (await secuencial para no saturar memoria)
-      var i = 0;
-      function siguiente() {
-        if (i >= items.length) return finalizar(zip, raiz);
-        var it = items[i];
-        var idx = String(i + 1).padStart(3, "0");
-        var carpeta = raiz + "/" + sanitizar(it.equipo) + "_" + idx + "/";
+    var i = 0;
+    function siguiente() {
+      if (i >= items.length) return finalizar(zip, raiz, code);
+      var it = items[i];
+      var idx = String(i + 1).padStart(3, "0");
+      var carpeta = raiz + "/" + sanitizar(asuntoDe(it)) + "_" + idx + "/";
+      var fechaIt = new Date(it.fecha);
 
-        var tareas = [];
-        // fotos
-        (it.fotos || []).forEach(function (b, k) {
-          tareas.push(b.arrayBuffer().then(function (buf) {
-            zip.add(carpeta + "fotos/foto_" + dosCifras(k + 1) + ".jpg", new Uint8Array(buf), new Date(it.fecha));
-          }));
-        });
-        // audio
-        if (it.audio) {
-          tareas.push(it.audio.arrayBuffer().then(function (buf) {
-            zip.add(carpeta + "voz." + extAudio(it.audioMime), new Uint8Array(buf), new Date(it.fecha));
-          }));
-        }
-        // meta
-        var meta = {
-          equipo: it.equipo,
-          fecha: it.fecha,
-          n_fotos: it.fotos ? it.fotos.length : 0,
-          audio: !!it.audio,
-          audio_formato: it.audioMime || null,
-          audio_duracion_seg: it.audioDuracion || 0
-        };
-        zip.add(carpeta + "meta.json", JSON.stringify(meta, null, 2), new Date(it.fecha));
-
-        Promise.all(tareas).then(function () { i++; siguiente(); });
+      var tareas = [];
+      (it.fotos || []).forEach(function (b, k) {
+        tareas.push(b.arrayBuffer().then(function (buf) {
+          zip.add(carpeta + "fotos/foto_" + dosCifras(k + 1) + ".jpg", new Uint8Array(buf), fechaIt);
+        }));
+      });
+      if (it.audio) {
+        tareas.push(it.audio.arrayBuffer().then(function (buf) {
+          zip.add(carpeta + "voz." + extAudio(it.audioMime), new Uint8Array(buf), fechaIt);
+        }));
       }
-      siguiente();
-    });
+      if (it.nota) {
+        zip.add(carpeta + "nota.txt", it.nota, fechaIt);
+      }
+      var meta = {
+        experto: expertoDe(it),
+        experto_desc: it.expertoDesc || desc || null,
+        asunto: asuntoDe(it),
+        fecha: it.fecha,
+        nota: it.nota || "",
+        n_fotos: it.fotos ? it.fotos.length : 0,
+        audio: !!it.audio,
+        audio_formato: it.audioMime || null,
+        audio_duracion_seg: it.audioDuracion || 0,
+        gps: it.gps || null
+      };
+      zip.add(carpeta + "meta.json", JSON.stringify(meta, null, 2), fechaIt);
+
+      Promise.all(tareas).then(function () { i++; siguiente(); });
+    }
+    siguiente();
   }
-  function finalizar(zip, raiz) {
+  function finalizar(zip, raiz, code) {
     var blob = zip.generate();
-    var nombre = raiz + ".zip";
-    descargar(blob, nombre);
+    descargar(blob, raiz + ".zip");
   }
   function descargar(blob, nombre) {
     var url = URL.createObjectURL(blob);
@@ -427,21 +609,40 @@
       toast("Bloque descargado: " + nombre, "ok");
     }
   }
-  function textoLeeme(n, stamp) {
-    return [
-      "BLOQUE DE CAPTURAS DE CAMPO",
-      "Generado: " + stamp,
-      "Capturas: " + n,
-      "",
-      "Estructura:",
-      "  <equipo>_NNN/",
-      "     meta.json   -> equipo, fecha, nº fotos, datos del audio",
-      "     fotos/       -> foto_01.jpg, foto_02.jpg, ...",
-      "     voz.webm     -> nota de voz (puede no existir)",
-      "",
-      "Cada carpeta es un equipo: nombre + fotos + audio describiendo el equipo.",
-      "Procesar despues: transcribir el audio y volcar a Obsidian (manual / Vega / Claude)."
-    ].join("\n");
+  // Resumen del bloque: Vega/Claude lee SOLO este archivo y sabe repartir todo
+  function textoIndice(code, desc, items, stamp) {
+    var L = [];
+    L.push("# Bloque " + code + (desc ? " (" + desc + ")" : ""));
+    L.push("");
+    L.push("- Experto: **" + code + "**" + (desc ? " — " + desc : ""));
+    L.push("- Generado: " + stamp.replace("_", " "));
+    L.push("- Capturas: " + items.length);
+    L.push("");
+    L.push("| # | " + (asuntoCampo(code) || "Asunto") + " | Nota | Fotos | Audio | GPS |");
+    L.push("|---|---|---|---|---|---|");
+    items.forEach(function (it, k) {
+      var idx = String(k + 1).padStart(3, "0");
+      var notaPrev = (it.nota || "").replace(/\s+/g, " ").trim();
+      if (notaPrev.length > 50) notaPrev = notaPrev.slice(0, 50) + "...";
+      var audio = it.audio ? fmtDuracion(it.audioDuracion || 0) : "-";
+      var g = it.gps ? (it.gps.lat + "," + it.gps.lon) : "-";
+      L.push("| " + idx + " | " + asuntoDe(it) + " | " + (notaPrev || "-") + " | " +
+        (it.fotos ? it.fotos.length : 0) + " | " + audio + " | " + g + " |");
+    });
+    L.push("");
+    L.push("## Estructura");
+    L.push("Cada carpeta `<asunto>_NNN/` contiene:");
+    L.push("- `meta.json` -> experto, asunto, fecha, nota, fotos, audio, gps");
+    L.push("- `fotos/` -> foto_01.jpg, foto_02.jpg, ...");
+    L.push("- `voz.webm` -> nota de voz (puede no existir)");
+    L.push("- `nota.txt` -> texto escrito (puede no existir)");
+    L.push("");
+    L.push("Procesar: transcribir el audio y volcar a la boveda **" + code + "** en Obsidian (Vega / Claude).");
+    return L.join("\n");
+  }
+  function asuntoCampo(code) {
+    for (var i = 0; i < expertos.length; i++) { if (expertos[i].code === code) return expertos[i].campo; }
+    return null;
   }
 
   // ------------------------------------------------------------------ Service Worker
@@ -453,6 +654,8 @@
 
   // ------------------------------------------------------------------ Init
   setEstadoAudio("idle");
+  pintarGps();
+  cargarExpertos();
   abrirDB().then(function () { refrescarContador(); }).catch(function () {
     toast("No se pudo abrir el almacen local", "error");
   });

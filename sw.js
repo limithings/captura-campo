@@ -1,13 +1,14 @@
 /* Service Worker — Captura de Campo
    Cache-first de la propia app para funcionar offline en planta.
    Subir CACHE al cambiar cualquier archivo. */
-var CACHE = "captura-campo-v5";
+var CACHE = "captura-campo-v6";
 var ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
   "./zip.js",
+  "./expertos.json",
   "./manifest.json",
   "./icon.svg"
 ];
