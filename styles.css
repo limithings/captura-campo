@@ -64,6 +64,7 @@ html, body {
   box-shadow: var(--sombra);
 }
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.btn-group  { display: flex; gap: 8px; }
 .label { font-weight: 700; font-size: 15px; letter-spacing: .3px; }
 
 .input {

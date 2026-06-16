@@ -118,6 +118,24 @@
   $("btnAbrirCamara").onclick = abrirCamara;
   $("btnCerrarCamara").onclick = cerrarCamara;
   $("btnDisparar").onclick = disparar;
+  $("btnGaleria").onclick = function () { $("inputGaleria").click(); };
+  $("inputGaleria").onchange = function (e) {
+    var archivos = Array.from(e.target.files || []);
+    if (!archivos.length) return;
+    var pendientes = archivos.length;
+    archivos.forEach(function (f) {
+      var reader = new FileReader();
+      reader.onload = function (ev) {
+        var arr = new Uint8Array(ev.target.result);
+        var blob = new Blob([arr], { type: f.type || "image/jpeg" });
+        captura.fotos.push({ blob: blob, url: URL.createObjectURL(blob) });
+        pendientes--;
+        if (!pendientes) { pintarGaleria(); toast(archivos.length + " foto(s) importada(s)", "ok"); }
+      };
+      reader.readAsArrayBuffer(f);
+    });
+    e.target.value = "";
+  };
 
   function abrirCamara() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {

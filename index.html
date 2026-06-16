@@ -32,8 +32,12 @@
     <section class="card">
       <div class="card-head">
         <span class="label">Fotos <span id="contadorFotos" class="muted">(0)</span></span>
-        <button id="btnAbrirCamara" class="btn btn-sec">Abrir camara</button>
+        <div class="btn-group">
+          <button id="btnAbrirCamara" class="btn btn-sec">Camara</button>
+          <button id="btnGaleria" class="btn btn-sec">Galeria</button>
+        </div>
       </div>
+      <input id="inputGaleria" type="file" accept="image/*" multiple class="oculto">
 
       <div id="camaraWrap" class="camara-wrap oculto">
         <video id="video" playsinline muted></video>
